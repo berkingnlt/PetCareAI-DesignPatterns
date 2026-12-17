@@ -43,7 +43,7 @@ async function sendMessage(){
         return; // İşlem bitti, OpenAI'a gitme
     }
 
-    //  OPENAI'A GÖNDERİM 
+    //  ASİSTANA GÖNDERİM (Backend, Adapter kalıbıyla OpenAI veya çevrimdışı rehberi seçer)
     let loadingId = "loading-" + Date.now();
     messages.innerHTML += `
         <div id="${loadingId}" style="text-align: left; margin-bottom: 15px;">
@@ -79,7 +79,7 @@ async function sendMessage(){
         messages.innerHTML += `
             <div style="text-align: left; margin-bottom: 15px;">
                 <span style="background: ${data.reply.includes("ACİL") || data.reply.includes("acil") ? '#ffebee' : '#f1f8e9'}; color: ${data.reply.includes("ACİL") || data.reply.includes("acil") ? '#c62828' : '#2e7d32'}; padding: 12px 16px; border-radius: 15px 15px 15px 0; display: inline-block; max-width: 85%; border-left: 4px solid ${data.reply.includes("ACİL") || data.reply.includes("acil") ? '#c62828' : '#4caf50'}; line-height: 1.5; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                    <b>🐾 PetCare AI:</b><br>${data.reply.replace(/\n/g, "<br>")}
+                    <b>🐾 PetCare AI${data.provider === "offline-guide" ? " (çevrimdışı rehber)" : ""}:</b><br>${data.reply.replace(/\n/g, "<br>")}
                 </span>
             </div>`;
     } catch (error) {
