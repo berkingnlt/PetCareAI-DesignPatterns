@@ -202,6 +202,9 @@ async function loadTodayAppointments() {
                     actionHtml = `
                         <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center; background: #e3f2fd; padding: 10px; border-radius: 8px; border: 1px solid #bbdefb;">
                             <span style="flex: 2; color: #1565C0; font-weight: bold; font-size: 14px;">💰 ${app.price} TL fiyat iletildi. Hastanın onayı bekleniyor.</span>
+                            <button onclick="undoLastAction(${app.id})" title="Command kalıbı: son işlemi geri al" style="flex: 1; background: #607D8B; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold;">
+                                ↶ Teklifi Geri Al
+                            </button>
                             <button onclick="updateAppointmentStatus(${app.id}, 'rejected')" style="flex: 1; background: #E53935; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold;">
                                 ✖ İptal Et
                             </button>
@@ -288,6 +291,7 @@ async function updateAppointmentStatus(appId, newStatus) {
             if(typeof showToast === "function") showToast("Randevu reddedildi ve iptal edildi. 🗑️", "error"); 
             loadTodayAppointments(); 
             loadAvailabilities();
+            offerUndo(appId);
         }
     } catch (error) {
         console.error("Statü güncellenirken hata:", error);
@@ -323,4 +327,41 @@ async function quoteAppointment(appId) {
         console.error("Fiyat verme hatası:", error);
         if(typeof showToast === "function") showToast("Fiyat iletilirken hata oluştu!", "error");
     }
+}
+
+// --- COMMAND KALIBI: SON İŞLEMİ GERİ ALMA ---
+// Backend her durum değişikliğini bir Command nesnesi olarak çalıştırır ve geçmişte tutar.
+// POST /api/appointments/{id}/undo son geri alınabilir komutu geri alır.
+async function undoLastAction(appId) {
+    try {
+        let response = await fetch(`${API_BASE_URL}/appointments/${appId}/undo`, { method: "POST" });
+        if (response.ok) {
+            if(typeof showToast === "function") showToast("Son işlem geri alındı. ↶", "success");
+        } else {
+            let err = await response.json().catch(() => ({}));
+            if(typeof showToast === "function") showToast(err.error || "İşlem geri alınamadı.", "warning");
+        }
+        loadTodayAppointments();
+        loadAvailabilities();
+    } catch (error) {
+        console.error("Geri alma hatası:", error);
+        if(typeof showToast === "function") showToast("Sunucuya bağlanılamadı!", "error");
+    }
+}
+
+// Reddetmeden sonra birkaç saniye boyunca "Geri Al" çubuğu gösterir.
+function offerUndo(appId) {
+    let old = document.getElementById("undo-bar");
+    if (old) old.remove();
+    let bar = document.createElement("div");
+    bar.id = "undo-bar";
+    bar.style.cssText = "position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #37474F; color: white; padding: 12px 18px; border-radius: 8px; z-index: 9999; display: flex; gap: 15px; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2);";
+    bar.innerHTML = `<span>Randevu reddedildi.</span>`;
+    let btn = document.createElement("button");
+    btn.textContent = "↶ Geri Al";
+    btn.style.cssText = "background: #FFA000; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold;";
+    btn.onclick = () => { bar.remove(); undoLastAction(appId); };
+    bar.appendChild(btn);
+    document.body.appendChild(bar);
+    setTimeout(() => bar.remove(), 8000);
 }

@@ -69,3 +69,56 @@ classDiagram
     AppointmentFacade --> AppointmentContext : transitions
     AppointmentContext --> AppointmentState : delegates
 ```
+
+## Command (Aralık 2026)
+
+```mermaid
+classDiagram
+    class AppointmentCommand {
+      <<interface>>
+      +execute() Appointment
+      +undo() Appointment
+      +isUndoable() boolean
+      +name() String
+    }
+    class AbstractAppointmentCommand {
+      <<abstract>>
+      #previousStatus String
+      #previousPrice Double
+      #doExecute() Appointment
+      #doUndo() Appointment
+    }
+    AppointmentCommand <|.. AbstractAppointmentCommand
+    AbstractAppointmentCommand <|-- QuoteAppointmentCommand
+    AbstractAppointmentCommand <|-- ConfirmAppointmentCommand
+    AbstractAppointmentCommand <|-- RejectAppointmentCommand
+    AbstractAppointmentCommand <|-- CompleteAppointmentCommand
+    AbstractAppointmentCommand --> AppointmentFacade : receiver
+    AppointmentCommandInvoker o--> AppointmentCommand : history stack
+    AppointmentController ..> AppointmentCommand : creates
+    AppointmentController --> AppointmentCommandInvoker : run / undoLast
+```
+
+## Adapter (Aralık 2026)
+
+```mermaid
+classDiagram
+    class VetAssistant {
+      <<interface>>
+      +providerName() String
+      +isAvailable() boolean
+      +ask(context, message) String
+    }
+    class OpenAiChatClient {
+      +createChatCompletion(Map) Map
+    }
+    class VetFirstAidGuide {
+      +search(Set~String~) List~Entry~
+    }
+    VetAssistant <|.. OpenAiAssistantAdapter
+    VetAssistant <|.. FirstAidGuideAdapter
+    OpenAiAssistantAdapter --> OpenAiChatClient : adapts
+    FirstAidGuideAdapter --> VetFirstAidGuide : adapts
+    VetAssistantService --> VetAssistant : uses (ordered list)
+    ChatController --> VetAssistantService
+```

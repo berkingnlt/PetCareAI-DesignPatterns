@@ -22,3 +22,10 @@
 - API testleri ve gerçek tarayıcı entegrasyon testleri henüz otomatikleştirilmedi.
 - Git geçmişi bu tarihten itibaren yapılan gerçek çalışmayı göstermelidir; geçmiş çalışma geriye dönük bu dönem commit'i gibi gösterilmemelidir.
 - AI destekli geliştirme süreci dersin müfredatındaki dürüstlük kuralına göre raporda belirtilmelidir; her GoF sınıfı öğrenci tarafından açıklanabilmelidir.
+
+## Aralık 2026 genişletmesi — Command ve Adapter
+
+- **Command:** Randevu durum değişiklikleri (`quote`, `confirm`, `status`) controller'da komut nesnelerine dönüştürülüp `AppointmentCommandInvoker` ile çalıştırılıyor. Yeni `POST /{id}/undo` ve `GET /{id}/history` uç noktaları eklendi. `AppointmentFacade`'e geri alma için `find` ve `restore` metotları eklendi. Veteriner panelinde "Teklifi Geri Al" ve reddetme sonrası "Geri Al" düğmeleri eklendi.
+- **Adapter:** `ChatController` içindeki doğrudan OpenAI çağrısı `VetAssistant` arayüzünün arkasına alındı. OpenAI ve yeni çevrimdışı ilk yardım rehberi birer adaptörle bağlandı; `chat.js` çevrimdışı cevapları etiketliyor.
+- **Testler:** `AppointmentCommandTest` (6 test) ve `VetAssistantAdapterTest` (5 test) eklendi.
+- **Bilinen sınırlar:** Komut geçmişi bellekte tutuluyor (sunucu yeniden başlayınca silinir). Rehber içeriği genel bilgidir, veteriner tavsiyesi değildir.

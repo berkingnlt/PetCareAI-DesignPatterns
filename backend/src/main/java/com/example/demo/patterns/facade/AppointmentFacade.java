@@ -109,6 +109,32 @@ public class AppointmentFacade {
         return appointments.save(appointment);
     }
 
+    /** Command kalibinin geri alma (undo) islemleri icin randevunun guncel halini dondurur. */
+    public Appointment find(Long id) { return get(id); }
+
+    /**
+     * GoF Command - Receiver yardimcisi: bir komutun geri alinmasi icin randevuyu onceki
+     * durumuna ve fiyatina dondurur. State kurallarini bilerek atlar; bu metodu yalnizca
+     * AppointmentCommand nesneleri kullanir. reserveSlot=true ise serbest birakilan saat
+     * tekrar kilitlenir; saat bu arada baskasina verildiyse geri alma reddedilir.
+     */
+    @Transactional
+    public Appointment restore(Long id, String status, Double price, boolean reserveSlot) {
+        Appointment appointment = get(id);
+        if (reserveSlot && appointment.getAvailId() != null) {
+            Availability slot = slots.findForUpdate(appointment.getAvailId())
+                    .orElseThrow(() -> new IllegalStateException("Randevu saati artik mevcut degil, geri alinamaz."));
+            if (Boolean.TRUE.equals(slot.getIsBooked())) {
+                throw new IllegalStateException("Bu saat baska bir randevuya verildi, islem geri alinamaz.");
+            }
+            slot.setIsBooked(true);
+            slots.save(slot);
+        }
+        appointment.setStatus(status);
+        appointment.setPrice(price);
+        return appointments.save(appointment);
+    }
+
     private Appointment get(Long id) {
         return appointments.findById(id).orElseThrow(() -> new NoSuchElementException("Randevu bulunamadi: " + id));
     }

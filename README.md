@@ -17,6 +17,7 @@ Bu çalışma, önceki dönemde geliştirilen PetCare AI veteriner yönetim uygu
 
 - `backend/`: Spring Boot ve GoF kalıpları (`src/main/java/com/example/demo/patterns/`)
 - `frontend/`: Web sayfaları ve JavaScript
+- `docs/KALIP_GENISLETME_ACIKLAMASI.md`: **Aralık 2026 genişletmesi** — Command ve Adapter kalıplarının neden seçildiği, eklenen özellikler ve benzer kalıplardan ayrımı (1 sayfa)
 - `docs/KALIP_HARITASI.md`: Her kalıbın problemi, rolleri ve bedeli
 - `docs/UML.md`: Mermaid sınıf diyagramları
 - `docs/TEST_KILAVUZU.md`: Otomatik ve manuel test adımları
@@ -66,7 +67,7 @@ cd backend
 .\mvnw.cmd test
 ```
 
-JUnit testleri şu sınıflarda: `AppointmentStateTest`, `VaccineScheduleFactoryTest`, `ClinicSortingStrategyTest`, `AppointmentFacadeTest`.
+JUnit testleri şu sınıflarda: `AppointmentStateTest`, `VaccineScheduleFactoryTest`, `ClinicSortingStrategyTest`, `AppointmentFacadeTest`, `AppointmentCommandTest`, `VetAssistantAdapterTest`.
 
 `DemoApplicationTests` gerçek MariaDB olmadan otomatik başlatma testi yapmamak için `@Disabled` olarak işaretlenmiştir. Tam entegrasyon kontrolü için backend'i yerel DB ile başlatıp manuel senaryoları uygula. **Bu arşiv hazırlanırken Maven bağımlılıklarına erişilemediği için tüm Spring Boot test paketi burada çalıştırılamadı; yerel test çıktısı doğrulanmalıdır.**
 
@@ -79,6 +80,9 @@ JUnit testleri şu sınıflarda: `AppointmentStateTest`, `VaccineScheduleFactory
 | `GET /api/clinics/sort-order?by=name` | Strategy — ada göre klinik sırası |
 | `GET /api/clinics/sort-order?by=rating` | Strategy — puana göre klinik sırası |
 | `GET /api/clinics/sort-order?by=reviews` | Strategy — değerlendirme sayısına göre |
+| `POST /api/appointments/{id}/undo` | Command — randevudaki son geri alınabilir işlemi geri alır |
+| `GET /api/appointments/{id}/history` | Command — randevu işlem geçmişi ve `canUndo` bilgisi |
+| `POST /api/chat` | Adapter — cevap `{"reply", "provider"}`; `provider` = `openai` veya `offline-guide` |
 
 Mevcut `/api/appointments` uç noktaları korunmuş, geçersiz durum geçişlerine `409 Conflict`, geçersiz girdilere `400 Bad Request` dönülmesi eklenmiştir.
 
@@ -88,6 +92,13 @@ Mevcut `/api/appointments` uç noktaları korunmuş, geçersiz durum geçişleri
 2. **Strategy (davranışsal):** `ClinicSortingContext` farklı klinik sıralama algoritmalarını değiştirilebilir yapar.
 3. **Factory Method (yaratımsal):** `VaccineScheduleCreator` alt sınıfları farklı türlere ait takvim nesnelerini oluşturur.
 4. **Facade (yapısal):** `AppointmentFacade`, randevu kaydı, durum yönetimi ve müsaitlik rezervasyonunu koordine eder.
+
+### Aralık 2026 genişletmesi
+
+5. **Command (davranışsal):** Fiyat verme, onay, red ve tamamlama işlemleri `AppointmentCommand` nesneleri olarak `AppointmentCommandInvoker` üzerinden çalışır; işlem geçmişi tutulur, son işlem geri alınabilir (veteriner panelinde "Teklifi Geri Al" ve reddetme sonrası "Geri Al").
+6. **Adapter (yapısal):** `ChatController` yalnızca `VetAssistant` arayüzünü kullanır. `OpenAiAssistantAdapter` OpenAI API'sini, `FirstAidGuideAdapter` çevrimdışı `VetFirstAidGuide` rehberini bu arayüze uyarlar; OpenAI'ye ulaşılamazsa sohbet rehberle çalışmaya devam eder.
+
+Ayrıntılı gerekçe: `docs/KALIP_GENISLETME_ACIKLAMASI.md`.
 
 Kalıpların tamamı öğrenci proje kodunda yazılmıştır; framework'ün hazır sunduğu bir kalıp dört kalıp sayısına dahil edilmemiştir.
 

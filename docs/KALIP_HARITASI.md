@@ -27,3 +27,16 @@ Kalıp ana sınıflarındaki `// GoF ... - Role` kısa yorumları rolü tanımla
 - Randevu sonrası başka bir işlem: Facade üzerinden ek servis koordinasyonu
 
 Bu kalıplar, mevcut uygulamanın önceki dönemden gelen temel özelliklerine yönelik yeni geliştirmelerdir. Üretime hazır olduğu iddia edilmemektedir.
+
+## Aralık 2026 genişletmesi
+
+| Kalıp / grup | Çözdüğü problem | Roller → sınıflar | Alternatif yaklaşım | Bedel / ödünleşim |
+|---|---|---|---|---|
+| **Command / Davranışsal** | Randevu işlemlerinin kaydedilmesi ve yanlış işlemin (yanlış fiyat, yanlışlıkla red) geri alınabilmesi | **Command:** `AppointmentCommand` (+ `AbstractAppointmentCommand`); **ConcreteCommand:** `QuoteAppointmentCommand`, `ConfirmAppointmentCommand`, `RejectAppointmentCommand`, `CompleteAppointmentCommand`; **Invoker:** `AppointmentCommandInvoker`; **Receiver:** `AppointmentFacade`; **Client:** `AppointmentController` | Controller'da her işlem için ayrı "geri al" endpoint'i ve elle durum takibi | İşlem başına bir sınıf; geçmiş bellekte tutulduğu için sunucu yeniden başlayınca kaybolur |
+| **Adapter / Yapısal** | Sohbetin tek bir dış servisin (OpenAI) JSON biçimine bağımlı olması; anahtar yokken/servis kapalıyken sohbetin çalışmaması | **Target:** `VetAssistant`; **Adaptee:** `OpenAiChatClient`, `VetFirstAidGuide`; **Adapter:** `OpenAiAssistantAdapter`, `FirstAidGuideAdapter`; **Client:** `VetAssistantService`, `ChatController` | Controller içinde `if (anahtar yok) ... else ...` ve OpenAI JSON ayrıştırma | Ek arayüz ve sınıflar; yeni bir sağlayıcı yalnızca yeni bir adaptörle eklenir |
+
+### Sistem içi kullanım (genişletme)
+
+- `vet-dashboard.html` → `vet.js` → `PUT /quote`, `PUT /status` → `AppointmentController` → `AppointmentCommandInvoker.run(...)` → `ConcreteCommand` → `AppointmentFacade`
+- "Teklifi Geri Al" / "Geri Al" düğmesi → `POST /api/appointments/{id}/undo` → `AppointmentCommandInvoker.undoLast(...)`
+- `chat.js` → `POST /api/chat` → `ChatController` → `VetAssistantService` → `VetAssistant` (önce `OpenAiAssistantAdapter`, olmazsa `FirstAidGuideAdapter`)
